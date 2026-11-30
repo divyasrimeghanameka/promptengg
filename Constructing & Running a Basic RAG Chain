@@ -1,0 +1,109 @@
+Experiment 4.3 – Constructing & Running a Basic RAG Chain
+Aim:
+To build a basic RAG (Retrieval-Augmented Generation) system that retrieves relevant information from documents and generates answers using an LLM.
+
+Procedure:
+1. Install the required libraries.
+2. Import the necessary libraries.
+3. Create sample documents.
+4. Split documents into smaller chunks.
+5. Generate embeddings for the documents.
+6. Store embeddings in the FAISS vector database.
+7. Create a retriever to find relevant documents.
+8. Load the language model.
+9. Create the RAG chain.
+10. Enter a question and generate the answer.
+Procedure:
+Step 1: Install required libraries
+!pip install -q langchain langchain-community langchain-huggingface langchain-text-splitters faiss-cpu transformers sentence-transformers accelerate
+
+Step 2: Import libraries
+from langchain_core.documents import Document
+from langchain_text_splitters import RecursiveCharacterTextSplitter
+from langchain_huggingface import HuggingFaceEmbeddings
+from langchain_community.vectorstores import FAISS
+from transformers import pipeline
+from langchain_huggingface import HuggingFacePipeline
+
+print("Libraries imported successfully!")
+
+Step 3: Create sample documents
+documents = [
+    Document(page_content="RAG combines information retrieval with text generation."),
+    Document(page_content="Embeddings convert text into numerical vectors."),
+    Document(page_content="FAISS is used for similarity search."),
+    Document(page_content="RAG retrieves relevant information to answer questions.")
+]
+
+Step 4: Split documents into chunks
+splitter = RecursiveCharacterTextSplitter(
+    chunk_size=200,
+    chunk_overlap=50
+)
+
+chunks = splitter.split_documents(documents)
+print("Number of chunks:", len(chunks))
+
+Step 5: Generate embeddings
+embedding_model = HuggingFaceEmbeddings(
+    model_name="sentence-transformers/all-MiniLM-L6-v2"
+)
+print("Embedding model loaded!")
+
+Step 6: Create FAISS vector store
+vectorstore = FAISS.from_documents(
+    chunks, embedding_model
+)
+
+print("FAISS vector store created!")
+
+Step 7: Create retriever
+retriever = vectorstore.as_retriever(
+    search_kwargs={"k": 3}
+)
+
+print("Retriever created!")
+
+Step 8: Connect the language model
+generator = pipeline(
+    "text2text-generation",
+    model="google/flan-t5-base",
+    max_new_tokens=100
+)
+
+llm = HuggingFacePipeline(pipeline=generator)
+
+Step 9: Create RAG chain
+def rag_chain(query):
+    docs = retriever.invoke(query)
+
+    context = "\n".join(
+        doc.page_content for doc in docs
+    )
+
+    prompt = f"""
+    Answer using only the given context.
+
+    Context: {context}
+    Question: {query}
+    Answer:
+    """
+
+    return llm.invoke(prompt)
+
+Step 10: Test the RAG chain
+query = "What is RAG?"
+
+answer = rag_chain(query)
+
+print("Question:", query)
+print("Answer:", answer)
+
+Output:
+Question: What is RAG?
+
+Answer: RAG combines information retrieval
+with text generation.
+
+Result:
+Thus, a basic RAG chain was successfully constructed and executed. It retrieves relevant document chunks and uses them as context to generate accurate answers.
